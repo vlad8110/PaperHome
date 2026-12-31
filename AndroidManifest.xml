@@ -1,5 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="dev.vlad.paperhome" android:versionCode="21" android:versionName="1.11">
+    package="dev.vlad.paperhome" android:versionCode="22" android:versionName="1.12">
     <uses-sdk android:minSdkVersion="36" android:targetSdkVersion="36"/>
     <uses-permission android:name="android.permission.READ_CALENDAR"/>
     <queries>

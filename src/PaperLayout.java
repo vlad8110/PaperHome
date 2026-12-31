@@ -3,7 +3,24 @@ package dev.vlad.paperhome;
 import java.util.List;
 
 final class PaperLayout {
-    record Tile(String name, String pkg) {}
+    record Tile(String name, String pkg, String activity) {
+        Tile(String name,String pkg) { this(name,pkg,""); }
+        boolean matches(Tile other) {
+            return pkg.equals(other.pkg) && (activity.isEmpty() || other.activity.isEmpty()
+                    || activity.equals(other.activity));
+        }
+    }
+
+    // Existing shortcuts trade places. A new app replaces just the chosen slot.
+    static int placeApp(Tile[] grid,Tile app,int slot) {
+        int from=-1;
+        for(int i=0;i<grid.length;i++) {
+            if(app.matches(grid[i])) { from=i; break; }
+        }
+        if(from>=0)grid[from]=grid[slot];
+        grid[slot]=app;
+        return from;
+    }
     static final Tile CALENDAR = new Tile("Calendar", "com.viwoods.schedule");
     static final Tile SETTINGS = new Tile("Settings", "com.android.settings");
     static final List<Tile> TILES = List.of(

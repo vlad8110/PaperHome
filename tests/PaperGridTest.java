@@ -4,6 +4,18 @@ public final class PaperGridTest {
     public static void main(String[] args) {
         var tiles = PaperLayout.TILES;
         assert tiles.size()==21;
+        var grid=tiles.toArray(PaperLayout.Tile[]::new);
+        var app=new PaperLayout.Tile("Planner","test.planner","test.planner.Start");
+        assert PaperLayout.placeApp(grid,app,20)==-1;
+        assert grid[20]==app && tiles.get(20).name().equals("Drive");
+        assert PaperLayout.placeApp(grid,app,0)==20;
+        assert grid[0]==app && grid[20]==tiles.get(0);
+        assert PaperLayout.placeApp(grid,app,0)==0;
+        var other=new PaperLayout.Tile("Planner","test.planner","test.planner.Other");
+        assert PaperLayout.placeApp(grid,other,1)==-1 && grid[0]==app;
+        var chrome=new PaperLayout.Tile("Chrome","com.android.chrome","ChromeMain");
+        assert PaperLayout.placeApp(grid,chrome,20)==18;
+        assert grid[18]==tiles.get(0) && grid[20]==chrome;
         assert tiles.subList(0,7).stream().map(PaperLayout.Tile::name).toList().equals(
             List.of("Paper","Calendar","Meeting","Library","Clippings","Quick Memo","Tasks"));
         assert tiles.get(1)==PaperLayout.CALENDAR;

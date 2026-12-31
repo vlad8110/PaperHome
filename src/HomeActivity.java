@@ -25,6 +25,11 @@ public final class HomeActivity extends Activity {
     private boolean started;
     private Dialog dialog;
     private AppDrawer drawer;
+    private final Tile[] shortcuts=TILES.toArray(Tile[]::new);
+    private PaperSwipe panel;
+    private int tileHeight;
+    private Tile pending;
+    private View prompt;
     private GestureDetector gestures;
     private final BroadcastReceiver ticks = new BroadcastReceiver() {
         @Override public void onReceive(Context context,Intent i) {
@@ -89,7 +94,7 @@ public final class HomeActivity extends Activity {
                     cancel.setAction(MotionEvent.ACTION_CANCEL);
                     try { super.dispatchTouchEvent(cancel); }
                     finally { cancel.recycle(); }
-                    if(drawer!=null) closeDrawer();
+                    if(drawer!=null || pending!=null) closeDrawer();
                     else if(focused()) EinkRefresh.request(getWindow().getDecorView());
                     return true;
                 }
@@ -98,7 +103,7 @@ public final class HomeActivity extends Activity {
         return super.dispatchTouchEvent(event);
     }
     @Override public boolean onTouchEvent(MotionEvent event) {
-        if(drawer!=null) return true;
+        if(drawer!=null || pending!=null) return true;
         return gestures.onTouchEvent(event) || super.onTouchEvent(event);
     }
     @Override public void onWindowFocusChanged(boolean focused) {
@@ -127,7 +132,7 @@ public final class HomeActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         front=this;
-        if(started && drawer==null && !agenda.visible()) refreshPanels();
+        if(started && pending==null && drawer==null && !agenda.visible()) refreshPanels();
     }
     @Override protected void onPause() { if(front==this) front=null; super.onPause(); }
     @Override protected void onStop() {
@@ -153,7 +158,7 @@ public final class HomeActivity extends Activity {
         date.update(LocalDate.now());
     }
     private void refreshPanels() {
-        if(!started || drawer!=null)return;
+        if(!started || pending!=null || drawer!=null)return;
         agenda.hide();
         agenda.show(width,panelAnchor,()->launch(CALENDAR),this::apps,
                     ()->launch(new Tile("Tasks",TasksWidget.PACKAGE)));
@@ -177,7 +182,7 @@ public final class HomeActivity extends Activity {
         int start=(w-band)/2;
         int details=start+Math.round(band*.60f);
         int column=Math.round(band*.375f);
-        int center=hd>=1100?dp(108):dp(90);
+        int center=hd>=1100?dp(144):dp(90);
         int height=Math.min(dp(192),2*center);
         place(clock,start,center-height/2,Math.round(band*.5375f),height);
         place(date,details,center-dp(76),column,dp(100));
@@ -185,12 +190,20 @@ public final class HomeActivity extends Activity {
         int row=rowHeight(Math.round(w/scale),hd);
         int gridTop=dp(top(hd,row));
         panelAnchor=gridTop;
-        PaperSwipe panel=new PaperSwipe(this,this::apps);
+        panel=new PaperSwipe(this,this::apps);
+        tileHeight=row;
+        var prefs=NavPrefs.get(this);
+        for(int i=0;i<shortcuts.length;i++) {
+            String key="slot."+i;
+            String pkg=prefs.getString(key,null);
+            if(pkg!=null)shortcuts[i]=new Tile(prefs.getString(key+".name",pkg),pkg,
+                    prefs.getString(key+".activity",""));
+        }
         PaperIcons icons=new PaperIcons(this);
         for(int r=0;r<3;r++){
             LinearLayout line=new LinearLayout(this);
             for(int j=0;j<7;j++)
-                line.addView(tile(TILES.get(r*7+j),row,icons),new LinearLayout.LayoutParams(0,-1,1));
+                line.addView(tile(r*7+j,icons),new LinearLayout.LayoutParams(0,-1,1));
             panel.addView(line,-1,dp(row));
         }
         place(panel,dp(56),gridTop,width,dp(row*3));
@@ -227,7 +240,7 @@ public final class HomeActivity extends Activity {
     }
     private void apps() { openDrawer(false); }
     private void openDrawer(boolean search) {
-        if(drawer!=null || !started)return;
+        if(drawer!=null || pending!=null || !started)return;
         // All Apps is a page in this window. Keep the bound widget and scroll
         // position until the activity actually stops, with no hidden hit targets.
         for(int i=0;i<root.getChildCount();i++) root.getChildAt(i).setVisibility(View.INVISIBLE);
@@ -235,18 +248,71 @@ public final class HomeActivity extends Activity {
         root.addView(drawer,-1,-1);
         drawer.load(search);
     }
-    private void closeDrawer() {
-        if(drawer==null)return;
+    private void releaseDrawer() {
         drawer.dismiss();
         root.removeView(drawer);
         drawer=null;
+    }
+    void chooseSlot(AppIndex.Entry app) {
+        releaseDrawer();
+        pending=new Tile(app.label(),app.pkg(),app.activity());
+        panel.setVisibility(View.VISIBLE);
+        LinearLayout bar=new LinearLayout(this);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.setBackgroundColor(Color.WHITE);
+        TextView hint=new TextView(this);
+        hint.setTextColor(Color.BLACK);
+        hint.setTextSize(20);
+        hint.setMaxLines(2);
+        hint.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        boolean swap=java.util.Arrays.stream(shortcuts).anyMatch(pending::matches);
+        hint.setText((swap?"Tap an icon to swap with ":"Tap an icon to replace it with ")+app.label());
+        bar.setAccessibilityPaneTitle(hint.getText());
+        bar.addView(hint,new LinearLayout.LayoutParams(0,-2,1));
+        Button cancel=new Button(this);
+        cancel.setText("Cancel");
+        cancel.setOnClickListener(v->closeDrawer());
+        bar.addView(cancel,dp(112),dp(56));
+        prompt=bar;
+        place(bar,dp(56),panelAnchor-dp(86),width,dp(76));
+    }
+    private void selectSlot(int index) {
+        if(pending==null) { launch(shortcuts[index]); return; }
+        int from=placeApp(shortcuts,pending,index);
+        var edit=NavPrefs.get(this).edit();
+        PaperIcons icons=new PaperIcons(this);
+        updateSlot(index,icons,edit);
+        if(from>=0 && from!=index)updateSlot(from,icons,edit);
+        edit.apply();
+        closeDrawer();
+    }
+    private void updateSlot(int index,PaperIcons icons,SharedPreferences.Editor edit) {
+        Tile app=shortcuts[index];
+        String key="slot."+index;
+        edit.putString(key,app.pkg()).putString(key+".name",app.name())
+                .putString(key+".activity",app.activity());
+        LinearLayout line=(LinearLayout)panel.getChildAt(index/7);
+        int column=index%7;
+        var params=line.getChildAt(column).getLayoutParams();
+        line.removeViewAt(column);
+        line.addView(tile(index,icons),column,params);
+    }
+    private void closeDrawer() {
+        if(drawer==null && pending==null)return;
+        if(drawer!=null)releaseDrawer();
+        if(pending!=null) {
+            root.removeView(prompt);
+            prompt=null;
+            pending=null;
+        }
         for(int i=0;i<root.getChildCount();i++) root.getChildAt(i).setVisibility(View.VISIBLE);
         if(started && !agenda.reveal()) refreshPanels();
     }
     private void launch(Tile item) {
         String pkg=item.pkg();
         Intent i;
-        if(SETTINGS.pkg().equals(pkg)) i=new Intent().setClassName(pkg,"com.android.settings.Settings");
+        if(!item.activity().isEmpty()) i=Intent.makeMainActivity(new ComponentName(pkg,item.activity()));
+        else if(SETTINGS.pkg().equals(pkg)) i=new Intent().setClassName(pkg,"com.android.settings.Settings");
         else i=getPackageManager().getLaunchIntentForPackage(pkg);
         if(i!=null) {
             try {
@@ -256,24 +322,25 @@ public final class HomeActivity extends Activity {
         }
         Toast.makeText(this,item.name()+" is unavailable",Toast.LENGTH_SHORT).show();
     }
-    private View tile(PaperLayout.Tile item,int row,PaperIcons icons) {
+    private View tile(int index,PaperIcons icons) {
+        Tile item=shortcuts[index];
         LinearLayout box=new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setGravity(Gravity.CENTER);
         box.setContentDescription(item.name());
         box.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
         box.setFocusable(true);
-        box.setOnClickListener(v->launch(item));
+        box.setOnClickListener(v->selectSlot(index));
         StateListDrawable feedback=new StateListDrawable();
         feedback.addState(new int[]{android.R.attr.state_pressed},new ColorDrawable(0xffcccccc));
         feedback.addState(new int[]{android.R.attr.state_focused},new ColorDrawable(0xffeeeeee));
         box.setBackground(feedback);
         ImageView icon=new ImageView(this);
         icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        int side=dp(Math.min(50,row-36));
+        int side=dp(Math.min(50,tileHeight-36));
         try {
             icons.apply(icon,item.pkg(),side);
-        } catch (PackageManager.NameNotFoundException missing) { box.setEnabled(false); }
+        } catch (PackageManager.NameNotFoundException missing) { icon.setImageResource(android.R.drawable.ic_delete); }
         box.addView(icon,side,side);
         TextView name=new TextView(this);
         name.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
@@ -307,7 +374,7 @@ public final class HomeActivity extends Activity {
     private void icons() {
         var prefs=NavPrefs.get(this);
         dialog=new AlertDialog.Builder(this).setTitle("Home icon pack").setSingleChoiceItems(
-            new String[]{"Ink","Outline","Original","Obsidian Colors"},PaperIcons.selected(this),(d,i)->{
+            new String[]{"Ink","Outline","Original","Obsidian Colors","Rings"},PaperIcons.selected(this),(d,i)->{
                 prefs.edit().putInt(PaperIcons.PREF,i).apply();
                 close();recreate();
             }).show();

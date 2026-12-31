@@ -19,7 +19,7 @@ import android.widget.ImageView;
 /** Shared monochrome artwork for Home and All Apps. */
 final class PaperIcons {
     static final String PREF = "paperIcons";
-    static final int INK = 0, OUTLINE = 1, ORIGINAL = 2, OBSIDIAN = 3;
+    static final int INK = 0, OUTLINE = 1, ORIGINAL = 2, OBSIDIAN = 3, RINGS = 4;
     private static final String PACK="dev.vlad.obsidianicons";
     private final int style,background,foreground;
     private Bitmap scratch;
@@ -52,6 +52,7 @@ final class PaperIcons {
                 fg=0xffc4c4c4;
             }
         }
+        if(style==RINGS) { bg=Color.WHITE; fg=Color.BLACK; }
         background=bg;
         foreground=fg;
     }
@@ -139,7 +140,8 @@ final class PaperIcons {
         if(style==ORIGINAL)return null;
         String pkg=app.packageName;
         int id=symbol(pkg);
-        if(style==OBSIDIAN) {
+        if(style==RINGS && id!=0)return new Artwork(id,null,.105f);
+        if(style==OBSIDIAN || style==RINGS) {
             int local=viwoods(pkg);
             if(local!=0)return new Artwork(local,null,.15f);
             Drawable original=pm.getApplicationIcon(app);
@@ -147,6 +149,18 @@ final class PaperIcons {
                 Bitmap mask=themed(adaptive.getMonochrome(),side);
                 if(mask!=null)return new Artwork(0,mask,0);
             }
+        }
+        if(style==RINGS) {
+            // A small letter keeps unthemed apps legible without a solid icon background.
+            String label=app.loadLabel(pm).toString().strip();
+            if(label.isEmpty())label=pkg;
+            Bitmap mask=Bitmap.createBitmap(side,side,Bitmap.Config.ALPHA_8);
+            Paint pen=new Paint(Paint.ANTI_ALIAS_FLAG);
+            pen.setTextSize(side*.55f);
+            pen.setTextAlign(Paint.Align.CENTER);
+            new Canvas(mask).drawText(label,0,label.offsetByCodePoints(0,1),side/2f,
+                    (side-pen.ascent()-pen.descent())/2,pen);
+            return new Artwork(0,mask,0);
         }
         return id==0?null:new Artwork(id,null,.119f);
     }
@@ -167,7 +181,7 @@ final class PaperIcons {
         }
         if(art.mask()!=null)icon.setImageBitmap(art.mask());
         else icon.setImageResource(art.resource());
-        if(style==INK || style==OBSIDIAN)circle(icon,side,art.padding());
+        if(style==INK || style==OBSIDIAN || style==RINGS)circle(icon,side,art.padding());
     }
 
     // Themed layers have different safe zones. Render the visible glyph at a
@@ -198,6 +212,7 @@ final class PaperIcons {
     private void circle(ImageView icon,int side,float padding) {
         GradientDrawable tile=new GradientDrawable();
         tile.setColor(background);
+        if(style==RINGS)tile.setStroke(Math.max(1,Math.round(side*.025f)),Color.BLACK);
         tile.setShape(GradientDrawable.OVAL);
         icon.setBackground(tile);
         int pad=Math.round(side*padding);

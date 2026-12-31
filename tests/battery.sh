@@ -3,7 +3,7 @@
 set -eu
 export ANDROID_SERIAL=${1:?AiPaper serial}
 bash tests/clock.sh "$ANDROID_SERIAL"
-adb exec-out screencap -p | ffmpeg -v error -i pipe:0 -vf 'crop=600:96:1120:264' -f rawvideo -pix_fmt gray - | python3 -c '
+adb exec-out screencap -p | ffmpeg -v error -i pipe:0 -vf 'crop=600:96:1120:336' -f rawvideo -pix_fmt gray - | python3 -c '
 import sys,subprocess,re
 img=sys.stdin.buffer.read()
 assert len(img)==600*96

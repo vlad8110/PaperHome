@@ -127,12 +127,13 @@ final class AppDrawer extends LinearLayout {
         LayoutParams margin=new LayoutParams(-1,dp(1));
         margin.setMargins(dp(10),dp(14),dp(10),dp(14));
         addView(rule,margin);
+        addView(text("Hold an app to place it on Home",16),-1,dp(30));
 
         Rect bounds=home.getWindowManager().getCurrentWindowMetrics().getBounds();
         int cols=Math.max(2,Math.min(8,(bounds.width()-dp(92))/dp(120)));
         int rows=cols>=8?6:7;
         pageSize=cols*rows;
-        cellHeight=Math.max(dp(114),(bounds.height()-dp(190))/rows);
+        cellHeight=Math.max(dp(114),(bounds.height()-dp(220))/rows);
         grid=new GridView(home);
         grid.setNumColumns(cols);
         grid.setVerticalSpacing(0);
@@ -140,6 +141,13 @@ final class AppDrawer extends LinearLayout {
         grid.setOverScrollMode(OVER_SCROLL_NEVER);
         grid.setClipToPadding(false);
         grid.setOnItemClickListener((parent,v,pos,id)->launch(matches.get(pos)));
+        grid.setOnItemLongClickListener((parent,v,pos,id)->{
+            AppIndex.Entry app=matches.get(pos);
+            hideKeyboard();
+            // Finish GridView's long-press dispatch before detaching its adapter.
+            post(()->{ if(!closed)home.chooseSlot(app); });
+            return true;
+        });
         grid.setOnScrollListener(new AbsListView.OnScrollListener(){
             public void onScrollStateChanged(AbsListView v,int state){
                 if(state==SCROLL_STATE_TOUCH_SCROLL && query.hasFocus())hideKeyboard();

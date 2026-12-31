@@ -2,11 +2,13 @@
 
 A native Home activity for the Viwoods AiPaper Pro on Android 16. The system wallpaper shows through the transparent window. A minute tick, battery changes and calendar updates drive the header and agenda while visible. The standard Google Tasks List widget handles its own actions and scrolling. No task or calendar contents are saved by the launcher.
 
+[Download the latest PaperHome.apk](https://github.com/vlad8110/PaperHome/releases/latest/download/PaperHome.apk) · [Release notes](https://github.com/vlad8110/PaperHome/releases/latest)
+
 <p align="center">
-  <a href="docs/home-screen.png"><img src="docs/home-screen.png" width="540" alt="Paper Home on the AiPaper Pro with the clock, Quiet Circuit wallpaper, Upcoming and Tasks panels, and app grid"></a>
+  <a href="docs/home-screen.png"><img src="docs/home-screen.png" width="540" alt="Paper Home on the AiPaper Pro with the clock, Quiet Circuit wallpaper, Upcoming and Tasks panels, and Rings icons"></a>
 </p>
 
-The 7 × 3 grid uses 50 dp Ink circles on 96 dp rows. The bottom right magnifier searches installed apps. The three-dot menu offers icon styles, widget setup, Wireless debugging, gesture service settings and default Home selection.
+The 7 × 3 grid uses 50 dp icons on 96 dp rows. The bottom right magnifier searches installed apps. The three-dot menu offers icon styles, widget setup, Wireless debugging, gesture service settings and default Home selection.
 
 ## Date, time and battery
 
@@ -29,6 +31,12 @@ Tap **+** on Upcoming to open a blank Google Calendar event, or **+** on Tasks t
 The two Roboto panels share a 72 dp row rhythm and a 40 dp gap in portrait. On the 1920 × 2560 AiPaper Pro each panel measures 380 × 432 dp and ends 24 dp above the icon grid. Each calendar event shows its day and time, or “All day”, beneath the title. Private event names remain hidden.
 
 Paper Home adds a local “No date” line to undated task rows in the Google Tasks List widget. It does not edit Google Tasks. The host recognizes the title column in the installed Google Tasks layout. When a row has provider-supplied details or an unrecognized structure, the host leaves its contents alone. Check the layout after Google Tasks updates.
+
+## Change Home shortcuts
+
+Swipe up or open search. Press and hold an app in All Apps, then tap the Home shortcut you want to replace. If the app is already on Home, the two shortcuts swap places. Back or Cancel keeps the current layout. Replaced apps stay in All Apps.
+
+Choose **⋮ → Home icon pack → Rings** for thin black circles with white centers on Home and in All Apps. Rings uses the built-in line artwork, then Android monochrome icons, then the first letter of the app label. No separate icon pack is required.
 
 ## All Apps
 

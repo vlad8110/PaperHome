@@ -20,7 +20,7 @@ public class IconCheck extends android.app.Instrumentation {
     public void onCreate(android.os.Bundle data) {
         Context context=getTargetContext();
         if(PaperIcons.selected(context)!=PaperIcons.OBSIDIAN)throw new AssertionError("Installed pack not selected");
-        for(int style=0;style<4;style++){
+        for(int style=0;style<=PaperIcons.RINGS;style++){
             NavPrefs.get(context).edit().putInt(PaperIcons.PREF,style).apply();
             if(PaperIcons.selected(context)!=style)throw new AssertionError("Explicit setting ignored");
         }
