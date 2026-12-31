@@ -3,7 +3,9 @@
 set -eu
 export ANDROID_SERIAL=${1:?AiPaper serial}
 bash tests/clock.sh "$ANDROID_SERIAL"
-adb exec-out screencap -p | ffmpeg -v error -i pipe:0 -vf 'crop=600:96:1120:336' -f rawvideo -pix_fmt gray - | python3 -c '
+top=$(adb shell dumpsys activity dev.vlad.paperhome/.HomeActivity | sed -n 's/.*InkBattery{.* 1120,\([0-9]*\)-1720,.*/\1/p')
+[[ "$top" =~ ^(264|336|408)$ ]]
+adb exec-out screencap -p | ffmpeg -v error -i pipe:0 -vf "crop=600:96:1120:$top" -f rawvideo -pix_fmt gray - | python3 -c '
 import sys,subprocess,re
 img=sys.stdin.buffer.read()
 assert len(img)==600*96

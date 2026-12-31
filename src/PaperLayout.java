@@ -52,6 +52,14 @@ final class PaperLayout {
     static boolean clock(CharSequence text) {
         return text != null && text.toString().matches("(?i)[0-2]?[0-9]:[0-5][0-9][\\s\\p{Z}]*(am|pm)?");
     }
+    static int headerCenter(int height,int position) {
+        if(height<1100)return 90;
+        return switch(position) {
+            case 0 -> 108;
+            case 2 -> 180;
+            default -> 144;
+        };
+    }
     static int top(int height,int row) {
         return height-48-3*row;
     }

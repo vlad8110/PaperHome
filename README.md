@@ -5,12 +5,14 @@ A native Home activity for the Viwoods AiPaper Pro on Android 16. The system wal
 [Download the latest PaperHome.apk](https://github.com/vlad8110/PaperHome/releases/latest/download/PaperHome.apk) · [Release notes](https://github.com/vlad8110/PaperHome/releases/latest)
 
 <p align="center">
-  <a href="docs/home-screen.png"><img src="docs/home-screen.png" width="540" alt="Paper Home on the AiPaper Pro with the clock, Quiet Circuit wallpaper, Upcoming and Tasks panels, and Rings icons"></a>
+  <a href="docs/home-screen.png"><img src="docs/home-screen.png" width="540" alt="Paper Home on the AiPaper Pro with the lower header, Quiet Circuit wallpaper, Upcoming and Tasks panels, and Rings icons"></a>
 </p>
 
 The 7 × 3 grid uses 50 dp icons on 96 dp rows. The bottom right magnifier searches installed apps. The three-dot menu offers icon styles, widget setup, Wireless debugging, gesture service settings and default Home selection.
 
 ## Date, time and battery
+
+On tall screens, choose **⋮ → Header position** to move the clock, date and battery together. The screenshot shows **Lower** with Quiet Circuit. **Standard** is the default. Higher gives taller illustrations more space.
 
 The large time on the left follows Android’s time format. Tap the time to open Clock or tap the weekday and full date on the right to open Google Calendar. A row of 50 marks below the date shows battery charge. Each tall mark is two percent, a half mark is one percent, and short dots show used capacity. The number gives the exact percentage. A bolt appears only while Android reports active charging. Home listens for system changes while visible and uses no polling timer.
 

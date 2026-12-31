@@ -17,6 +17,7 @@ public final class HomeActivity extends Activity {
     private FrameLayout root;
     private PaperAgenda agenda;
     private TasksWidget tasks;
+    private static final String HEADER_POSITION="headerPosition";
     private InkTime clock;
     private InkDate date;
     private float scale;
@@ -182,7 +183,7 @@ public final class HomeActivity extends Activity {
         int start=(w-band)/2;
         int details=start+Math.round(band*.60f);
         int column=Math.round(band*.375f);
-        int center=hd>=1100?dp(144):dp(90);
+        int center=dp(headerCenter(hd,NavPrefs.get(this).getInt(HEADER_POSITION,1)));
         int height=Math.min(dp(192),2*center);
         place(clock,start,center-height/2,Math.round(band*.5375f),height);
         place(date,details,center-dp(76),column,dp(100));
@@ -360,7 +361,7 @@ public final class HomeActivity extends Activity {
     private void options() {
         close();
         dialog=new AlertDialog.Builder(this).setTitle("Paper Home")
-            .setItems(new String[]{"Home icon pack","Widgets","Wireless debugging","Gesture accessibility","Default Home","Android settings"},(d,i)->{
+            .setItems(new String[]{"Home icon pack","Widgets","Wireless debugging","Gesture accessibility","Default Home","Android settings","Header position"},(d,i)->{
                 switch(i) {
                     case 0 -> icons();
                     case 1 -> widgetOptions();
@@ -368,8 +369,19 @@ public final class HomeActivity extends Activity {
                     case 3 -> startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS));
                     case 4 -> startActivity(new Intent(android.provider.Settings.ACTION_HOME_SETTINGS));
                     case 5 -> launch(SETTINGS);
+                    case 6 -> headerPosition();
                 }
             }).show();
+    }
+    private void headerPosition() {
+        var prefs=NavPrefs.get(this);
+        dialog=new AlertDialog.Builder(this).setTitle("Header position · Tall screens")
+            .setSingleChoiceItems(new String[]{"Higher","Standard","Lower"},
+                prefs.getInt(HEADER_POSITION,1),(d,i)->{
+                    prefs.edit().putInt(HEADER_POSITION,i).apply();
+                    close();
+                    recreate();
+                }).show();
     }
     private void icons() {
         var prefs=NavPrefs.get(this);

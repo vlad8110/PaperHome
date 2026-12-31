@@ -11,9 +11,10 @@ data=sys.stdin.buffer.read()
 root=E.fromstring(data[:data.index(b"</hierarchy>")+12])
 nodes=[n for n in root.iter("node") if n.get("package")=="dev.vlad.paperhome"]
 def node(b):return next(n for n in nodes if n.get("bounds")==b)
-charge=node("[1120,336][1720,432]")
-clock=node("[160,96][1020,480]")
-date=node("[1120,136][1720,336]")
+center=next(c for c in (216,288,360) if any(n.get("bounds")==f"[160,{c-192}][1020,{c+192}]" for n in nodes))
+charge=node(f"[1120,{center+48}][1720,{center+144}]")
+clock=node(f"[160,{center-192}][1020,{center+192}]")
+date=node(f"[1120,{center-152}][1720,{center+48}]")
 assert clock.get("clickable")==date.get("clickable")=="true"
 power=shell("dumpsys battery")
 def field(k):return int(re.search(r"(?m)^\s*"+k+r": (\d+)",power)[1])

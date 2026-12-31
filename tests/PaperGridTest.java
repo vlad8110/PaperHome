@@ -4,6 +4,10 @@ public final class PaperGridTest {
     public static void main(String[] args) {
         var tiles = PaperLayout.TILES;
         assert tiles.size()==21;
+        assert PaperLayout.headerCenter(1280,0)==108;
+        assert PaperLayout.headerCenter(1280,1)==144;
+        assert PaperLayout.headerCenter(1280,2)==180;
+        assert PaperLayout.headerCenter(960,2)==90;
         var grid=tiles.toArray(PaperLayout.Tile[]::new);
         var app=new PaperLayout.Tile("Planner","test.planner","test.planner.Start");
         assert PaperLayout.placeApp(grid,app,20)==-1;
