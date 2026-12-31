@@ -21,6 +21,14 @@ final class PaperLayout {
         grid[slot]=app;
         return from;
     }
+    static final Tile MAIL = new Tile("Mail","com.viwoods.email");
+
+    // Only upgrade the original Mail shortcut, including after it was moved.
+    // Explicitly pinned activities and other custom slots belong to the user.
+    static Tile savedTile(String name,String pkg,String activity) {
+        if(pkg.equals("eu.faircode.email") && name.equals("Mail") && activity.isEmpty()) return MAIL;
+        return new Tile(name,pkg,activity);
+    }
     static final Tile CALENDAR = new Tile("Calendar", "com.viwoods.schedule");
     static final Tile SETTINGS = new Tile("Settings", "com.android.settings");
     static final List<Tile> TILES = List.of(
@@ -38,7 +46,7 @@ final class PaperLayout {
         new Tile("Feedly", "com.devhd.feedly"),
         new Tile("Wikipedia", "org.wikipedia"),
         new Tile("Clock","com.android.deskclock"),
-        new Tile("Mail", "eu.faircode.email"),
+        MAIL,
         new Tile("Zotero", "org.zotero.android"),
         new Tile("NotebookLM", "com.google.android.apps.labs.language.tailwind"),
         new Tile("Play Store","com.android.vending"),

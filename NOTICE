@@ -1,0 +1,19 @@
+Paper Home
+Copyright (C) 2026 Vladimyr Merci
+
+Paper Home is free software. You may redistribute it and modify it under
+version 3 of the GNU General Public License as published by the Free
+Software Foundation (SPDX-License-Identifier: GPL-3.0-only).
+
+Paper Home is distributed without any warranty, including the implied
+warranties of merchantability or fitness for a particular purpose.
+See LICENSE for the full terms.
+
+Source code and build instructions
+https://github.com/vlad8110/PaperHome
+
+For the source corresponding to an APK, select the Git tag matching its
+version, such as v1.13 for Paper Home 1.13.
+
+The bundled Poppins font is licensed separately under the SIL Open Font
+License 1.1. See licenses/Poppins-OFL.txt for its copyright and terms.

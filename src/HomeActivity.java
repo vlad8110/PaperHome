@@ -197,7 +197,7 @@ public final class HomeActivity extends Activity {
         for(int i=0;i<shortcuts.length;i++) {
             String key="slot."+i;
             String pkg=prefs.getString(key,null);
-            if(pkg!=null)shortcuts[i]=new Tile(prefs.getString(key+".name",pkg),pkg,
+            if(pkg!=null)shortcuts[i]=savedTile(prefs.getString(key+".name",pkg),pkg,
                     prefs.getString(key+".activity",""));
         }
         PaperIcons icons=new PaperIcons(this);
@@ -278,7 +278,15 @@ public final class HomeActivity extends Activity {
         place(bar,dp(56),panelAnchor-dp(86),width,dp(76));
     }
     private void selectSlot(int index) {
-        if(pending==null) { launch(shortcuts[index]); return; }
+        if(pending==null) {
+            Tile tile=shortcuts[index];
+            if(tile.equals(MAIL) && getPackageManager().getLaunchIntentForPackage(tile.pkg())==null) {
+                dialog=new AlertDialog.Builder(this).setTitle("Viwoods Mail is unavailable")
+                    .setMessage("To use another mail app, open All Apps, press and hold the app, then tap the Mail slot.")
+                    .setPositiveButton("All Apps",(d,i)->apps()).setNegativeButton("Cancel",null).show();
+            } else launch(tile);
+            return;
+        }
         int from=placeApp(shortcuts,pending,index);
         var edit=NavPrefs.get(this).edit();
         PaperIcons icons=new PaperIcons(this);
@@ -391,17 +399,71 @@ public final class HomeActivity extends Activity {
                 close();recreate();
             }).show();
     }
-    private void widgetOptions() {
+    void widgetOptions() {
         close();
         boolean cal=checkSelfPermission(android.Manifest.permission.READ_CALENDAR)==PackageManager.PERMISSION_GRANTED;
         dialog=new AlertDialog.Builder(this).setTitle("Home widgets")
             .setItems(new String[]{tasks.configured()?"Change Tasks list":"Add Google Tasks",
-                cal?"Upcoming calendar settings":"Allow Calendar access"},(d,i)->{
-                if(i==0) tasks.add(this);
-                else if(!cal) requestPermissions(new String[]{android.Manifest.permission.READ_CALENDAR},71);
-                else startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                          android.net.Uri.parse("package:"+getPackageName())));
+                cal?"Upcoming account":"Allow Calendar access","Add Google account","Calendar permissions"},(d,i)->{
+                switch(i) {
+                    case 0 -> {
+                        if(getPackageManager().getLaunchIntentForPackage(TasksWidget.PACKAGE)==null) {
+                            dialog=new AlertDialog.Builder(this).setTitle("Google Tasks required")
+                                .setMessage("Install Google Tasks and select your account there. Then return to Widgets and choose Add Google Tasks.")
+                                .setPositiveButton("OK",null).show();
+                        } else tasks.add(this);
+                    }
+                    case 1 -> {
+                        if(cal) agenda.googleAccounts(this::chooseAccount);
+                        else requestPermissions(new String[]{android.Manifest.permission.READ_CALENDAR},71);
+                    }
+                    case 2 -> addGoogleAccount();
+                    case 3 -> startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                android.net.Uri.parse("package:"+getPackageName())));
+                }
             }).show();
+    }
+    private void addGoogleAccount() {
+        dialog=new AlertDialog.Builder(this).setTitle("Add Google account")
+            .setMessage("Android adds this account to this device. Other Google apps can use it too. "
+                    +"If you’re already signed in, use Upcoming account and the Google Tasks list picker in Widgets.")
+            .setNegativeButton("Cancel",null)
+            .setPositiveButton("Continue",(d,i)->{
+                try {
+                    startActivity(new Intent(android.provider.Settings.ACTION_ADD_ACCOUNT)
+                            .putExtra(android.provider.Settings.EXTRA_ACCOUNT_TYPES,new String[]{PaperAgenda.GOOGLE}));
+                } catch(ActivityNotFoundException | SecurityException unavailable) {
+                    Toast.makeText(this,"Add a Google account in Android settings if supported",Toast.LENGTH_LONG).show();
+                }
+            }).show();
+    }
+    private void chooseAccount(java.util.List<String> accounts) {
+        if(front!=this || isFinishing() || isDestroyed() || (dialog!=null && dialog.isShowing()))return;
+        if(accounts==null) {
+            Toast.makeText(this,"Cannot read calendars. Check Calendar permissions.",Toast.LENGTH_LONG).show();
+            return;
+        }
+        var prefs=NavPrefs.get(this);
+        String selected=prefs.getString(PaperAgenda.ACCOUNT,null);
+        String[] labels=new String[accounts.size()+1];
+        labels[0]="All visible calendars";
+        for(int i=0;i<accounts.size();i++)labels[i+1]=accounts.get(i);
+        String title=accounts.isEmpty()?"No visible Google calendars. Check sync in Calendar.":"Upcoming account";
+        int checked=0;
+        if(selected!=null) {
+            int index=accounts.indexOf(selected);
+            checked=index<0?-1:index+1;
+        }
+        dialog=new AlertDialog.Builder(this).setTitle(title)
+            .setSingleChoiceItems(labels,checked,(d,i)->{
+                prefs.edit().putString(PaperAgenda.ACCOUNT,i==0?null:accounts.get(i-1)).apply();
+                d.dismiss();
+                refreshPanels();
+            }).setNegativeButton("Cancel",null).show();
+    }
+    @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] results) {
+        super.onRequestPermissionsResult(code,permissions,results);
+        if(code==71) refreshPanels();
     }
     @Override protected void onActivityResult(int code,int result,Intent data) {
         super.onActivityResult(code,result,data);

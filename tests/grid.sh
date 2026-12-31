@@ -4,7 +4,7 @@ set -eu
 export ANDROID_SERIAL=${1:?AiPaper serial}
 bash tests/device.sh "$ANDROID_SERIAL"
 [[ $(adb shell wm size|tail -1) = *1920x2560 ]]
-apps=(com.viwoods.notewriter com.viwoods.schedule com.viwoods.meeting com.viwoods.read com.viwoods.captureLog com.viwoods.memo com.google.android.apps.tasks com.amazon.kindle com.google.android.apps.books com.overdrive.mobile.android.libby com.kobobooks.android com.devhd.feedly org.wikipedia com.android.deskclock eu.faircode.email org.zotero.android com.google.android.apps.labs.language.tailwind com.android.vending com.android.chrome com.google.android.apps.nbu.files com.google.android.apps.docs)
+apps=(com.viwoods.notewriter com.viwoods.schedule com.viwoods.meeting com.viwoods.read com.viwoods.captureLog com.viwoods.memo com.google.android.apps.tasks com.amazon.kindle com.google.android.apps.books com.overdrive.mobile.android.libby com.kobobooks.android com.devhd.feedly org.wikipedia com.android.deskclock com.viwoods.email org.zotero.android com.google.android.apps.labs.language.tailwind com.android.vending com.android.chrome com.google.android.apps.nbu.files com.google.android.apps.docs)
 focus(){ adb shell dumpsys window|grep mCurrentFocus|head -1; }
 check(){
     [[ "$(focus)" == *dev.vlad.paperhome/*HomeActivity* ]]

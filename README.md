@@ -1,8 +1,18 @@
 # Paper Home
 
-A native Home activity for the Viwoods AiPaper Pro on Android 16. The system wallpaper shows through the transparent window. A minute tick, battery changes and calendar updates drive the header and agenda while visible. The standard Google Tasks List widget handles its own actions and scrolling. No task or calendar contents are saved by the launcher.
+Paper Home is an open-source, e-ink launcher for the Viwoods AiPaper Pro. It requires Android 16 or newer. The system wallpaper shows through the transparent window. A minute tick, battery changes and calendar updates drive the header and agenda while visible. The standard Google Tasks List widget handles its own actions and scrolling. No task or calendar contents are saved by the launcher.
 
 [Download the latest PaperHome.apk](https://github.com/vlad8110/PaperHome/releases/latest/download/PaperHome.apk) · [Release notes](https://github.com/vlad8110/PaperHome/releases/latest)
+
+## Install or update
+
+1. Download **PaperHome.apk** from [GitHub Releases](https://github.com/vlad8110/PaperHome/releases/latest) on the tablet. Open the APK and choose **Install**. If Android asks, allow installation from the app you used to open the file.
+2. In Android settings, search for **Home app** and choose **Paper Home**. Press Home. The launcher has no separate app drawer icon.
+3. Open the three-dot menu in the lower right. Choose **Widgets** to [set up your calendar and tasks](#set-up-your-own-account). **Gesture accessibility** is optional and enables the navigation gestures described [below](#navigation).
+
+**Updating from 1.12.1?** Open the new APK and tap **Update**. Keep the existing installation to preserve your shortcuts and widget binding. Both releases use the same Android debug signing certificate.
+
+**Sharing Paper Home?** Send the [latest release link](https://github.com/vlad8110/PaperHome/releases/latest). The recipient gets the APK, source code and [license](#license). They can choose their own apps, accounts and lists.
 
 <p align="center">
   <a href="docs/home-screen.png"><img src="docs/home-screen.png" width="540" alt="Paper Home on the AiPaper Pro with the lower header, Quiet Circuit wallpaper, Upcoming and Tasks panels, and Rings icons"></a>
@@ -25,6 +35,21 @@ The [five Ink Collection wallpapers](wallpapers/Ink-Collection.zip) fit the port
 Run `bash wallpapers/layout.sh` to lay out the five original illustrations using FFmpeg and zip. Run `bash tests/wallpapers.sh` to verify image bounds with the tablet’s observed wallpaper zoom.
 
 ## Upcoming and Tasks
+
+### Set up your own account
+
+Each installation uses the current Android profile. The APK contains no personal sign-in, calendar events, task lists, wallpaper settings or saved shortcuts.
+
+1. Open **⋮ → Widgets** or swipe right on the wallpaper.
+2. If you already use your Google account on this device, skip this step. Otherwise choose **Add Google account → Continue**. Android handles sign-in and adds the account to the device, where other Google apps can use it too. This requires Google account support on the device.
+3. For events, enable calendar sync and make the calendars you want visible in Calendar. Choose **Widgets → Allow Calendar access**, then **Widgets → Upcoming account**. Pick one Google account or keep **All visible calendars**. If the selected account stops syncing or is removed, Paper Home keeps that selection until you change it. It never switches to a different account automatically.
+4. For tasks, install Google Tasks, select your account there, then choose **Widgets → Add Google Tasks**. Approve the widget prompt and choose a list. **Change Tasks list** runs the Google Tasks widget setup again. Tasks works without Calendar access. Choosing an Upcoming account doesn’t change Google Tasks or where the event editor saves new events.
+
+Paper Home saves your Upcoming account selection in private app preferences on this device. It does not receive Google passwords or tokens. Events and tasks can be visible to anyone who can see your Home screen.
+
+The **Mail** shortcut opens Viwoods Mail. On devices without it, tap **Mail → All Apps**, press and hold an installed mail app, then tap the Mail slot. The same replacement gesture works for other shortcuts.
+
+### Using the widgets
 
 Tap the arrow beside **Tasks** to pick the list shown on Home. The first task sits directly beneath the header. Google Tasks handles the selection. Back closes the picker without changing your list.
 
@@ -61,7 +86,15 @@ The drawer runs inside the Home window. It does not start the Viwoods launcher, 
 
 ## Build and verify
 
-Run `./build.sh` with JDK 17 and the Android 36 SDK with build-tools 36.0.0. The script compiles six JVM suites and signs a local APK with the existing Android debug keystore. To update, install PaperHome.apk with adb install -r targeting the correct tablet. Set Paper Home as the Home app, allow Calendar read access, enable Paper gestures and select Widgets → Add Google Tasks. Android gives every launcher a separate widget binding. An in-place update keeps that binding.
+Use JDK 17, Android SDK Platform 36, Build Tools 36.0.0 and an Android debug keystore at `~/.android/debug.keystore`. Set `ANDROID_HOME` if your SDK is outside `~/Library/Android/sdk`. The build runs six JVM test suites and produces a locally signed `PaperHome.apk`.
+
+```sh
+./build.sh
+adb devices
+adb -s SERIAL install -r PaperHome.apk
+```
+
+Replace `SERIAL` with the tablet identifier. Use a separate test device or emulator for a locally signed build if its signing key differs from the installed release. Choose Paper Home as your Home app in Android settings.
 
 Run `bash tests/icon-render.sh SERIAL /tmp/icons.png` with Obsidian Colors installed and FFmpeg on the host. This checks automatic selection and all four manual choices in a temporary test app, renders the tablet’s icons offscreen, then uninstalls the test app. The first three rows show the Home order.
 
@@ -81,6 +114,10 @@ Run each remaining script with `bash tests/<name>.sh SERIAL` on the unlocked, po
 - extras checks wallpaper swipes, app search, Home settings and Wireless debugging when already enabled.
 - memory cycles through Settings and Home, verifying the same process, a stable window count and release of Home buffers away from Home. Six 1920 × 2560 RGBA buffers were observed on the tested firmware. Android reports shared graphics allocations separately from resident proportional memory. These metrics must not be added together.
 
-Poppins Regular comes from [Google Fonts](https://github.com/google/fonts/tree/main/ofl/poppins) under the [SIL Open Font License](OFL.txt).
-
 For longer lifecycle checks, run `bash tests/repeat.sh SERIAL`. This opens Display settings and returns Home 40 times in the same process. The retained view check samples live Android object counts. Run it with the screen idle, without extra dialogs. The Tasks layout observer must be removed before the panel detaches because Android merges its observer with the window observer. Retaining the callback also retains every previously displayed widget tree.
+
+## License
+
+Copyright © 2026 Vladimyr Merci. Paper Home is open source under the [GNU General Public License, version 3 only](LICENSE) (`GPL-3.0-only`). See [NOTICE](NOTICE) for copyright and warranty information.
+
+[Poppins Regular](https://github.com/google/fonts/tree/main/ofl/poppins) retains its [SIL Open Font License 1.1](licenses/Poppins-OFL.txt). The APK includes both license texts and the copyright notice in its assets.

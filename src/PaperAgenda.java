@@ -9,6 +9,7 @@ import android.graphics.*;
 import android.os.*;
 import android.provider.CalendarContract;
 import android.provider.CalendarContract.Instances;
+import android.provider.CalendarContract.Calendars;
 import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.*;
@@ -20,6 +21,27 @@ import java.util.concurrent.*;
 /** The five-event Calendar Wave view, bound only while the Home grid is visible. */
 final class PaperAgenda {
     static final String PREF = "paperAgenda";
+    static final String ACCOUNT = "upcomingAccount", GOOGLE = "com.google";
+
+    // Use only calendars exposed by the current Android profile. No account
+    // permission, authentication token or network client is needed.
+    void googleAccounts(java.util.function.Consumer<java.util.List<String>> show) {
+        worker.execute(()->{
+            var accounts=new java.util.TreeSet<String>();
+            try(Cursor c=bar.getContentResolver().query(Calendars.CONTENT_URI,
+                    new String[]{Calendars.ACCOUNT_NAME},Calendars.ACCOUNT_TYPE+"=? AND "+Calendars.VISIBLE+"=1",
+                    new String[]{GOOGLE},null)) {
+                if(c==null) { main.post(()->show.accept(null)); return; }
+                while(c.moveToNext()) {
+                    String name=c.getString(0);
+                    if(name!=null && !name.isBlank())accounts.add(name);
+                }
+                main.post(()->show.accept(java.util.List.copyOf(accounts)));
+            } catch(RuntimeException unavailable) {
+                main.post(()->show.accept(null));
+            }
+        });
+    }
     private static final ExecutorService worker = Executors.newSingleThreadExecutor();
     private final HomeActivity bar;
     private final FrameLayout root;
@@ -45,9 +67,8 @@ final class PaperAgenda {
         root = windows;
     }
 
-    private boolean enabled() {
-        return NavPrefs.get(bar).getBoolean(PREF,true)
-                && bar.checkSelfPermission(Manifest.permission.READ_CALENDAR)==PackageManager.PERMISSION_GRANTED;
+    private boolean calendarAllowed() {
+        return bar.checkSelfPermission(Manifest.permission.READ_CALENDAR)==PackageManager.PERMISSION_GRANTED;
     }
 
     private View taskList;
@@ -60,7 +81,8 @@ final class PaperAgenda {
     boolean visible(){ return panel!=null; }
 
     boolean reveal() {
-        if(panel==null || !enabled())return false;
+        if(panel==null || (calendar!=null)!=calendarAllowed())return false;
+        if(calendar==null)return true;
         // A date or time-zone change may have happened with the grid covered.
         main.removeCallbacks(refresh);
         load();
@@ -83,7 +105,9 @@ final class PaperAgenda {
     private int dp(int value) { return Math.round(value*density); }
 
     void show(int width, int gridTop, Runnable open, Runnable apps, Runnable openTasks) {
-        if (panel != null || !enabled()) return;
+        if (panel != null || !NavPrefs.get(bar).getBoolean(PREF,true)) return;
+        boolean showCalendar=calendarAllowed();
+        if(!showCalendar && !new TasksWidget(bar).configured())return;
         density = bar.getResources().getDisplayMetrics().density;
         width=dp(PaperLayout.widgetWidth(Math.round(width/density)));
         rowHeight=dp(PaperLayout.widgetRow(Math.round(gridTop/density)));
@@ -92,12 +116,19 @@ final class PaperAgenda {
         panel.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         panel.setBackgroundColor(Color.WHITE);
         LinearLayout left=column();
-        header(left,"Upcoming","Add event",open,this::addEvent,null,apps);
-        calendar = new PaperSwipe(bar,apps);
-        calendar.setFocusable(true);
-        calendar.setOnClickListener(v -> open.run());
-        calendar.setAccessibilityPaneTitle("Upcoming");
-        left.addView(calendar,-1,5*rowHeight-dp(1));
+        if(showCalendar) {
+            header(left,"Upcoming","Add event",open,this::addEvent,null,apps);
+            calendar = new PaperSwipe(bar,apps);
+            calendar.setFocusable(true);
+            calendar.setOnClickListener(v -> open.run());
+            calendar.setAccessibilityPaneTitle("Upcoming");
+            left.addView(calendar,-1,5*rowHeight-dp(1));
+        } else {
+            // Google Tasks has its own widget permission and account selection.
+            TextView setup=text("Set up Upcoming",WidgetText.HEADING,true);
+            setup.setOnClickListener(v->bar.widgetOptions());
+            left.addView(setup,-1,rowHeight);
+        }
         panel.addView(left,new LinearLayout.LayoutParams(0,-1,1));
         attachTasks(width,openTasks,apps);
         int height = rowHeight*6;
@@ -105,6 +136,7 @@ final class PaperAgenda {
         params.topMargin = dp(PaperLayout.widgetTop(Math.round(gridTop/density),Math.round(height/density)));
         try {
             root.addView(panel,params);
+            if(!showCalendar)return;
             bar.getContentResolver().registerContentObserver(CalendarContract.CONTENT_URI,true,observer);
             watching = true;
             load();
@@ -197,8 +229,8 @@ final class PaperAgenda {
     }
 
     private void load() {
-        if (panel == null) return;
-        if (!enabled()) { hide(); return; }
+        if (panel == null || calendar == null) return;
+        if (!calendarAllowed()) { hide(); return; }
         if (pending != null) pending.cancel();
         CancellationSignal request = new CancellationSignal();
         pending = request;
@@ -222,8 +254,15 @@ final class PaperAgenda {
         ContentUris.appendId(uri,now+366L*86400000L);
         String filter = Instances.VISIBLE+"=1 AND "+Instances.STATUS+"!="+Instances.STATUS_CANCELED
                 +" AND "+Instances.SELF_ATTENDEE_STATUS+"!="+CalendarContract.Attendees.ATTENDEE_STATUS_DECLINED;
+        String account=NavPrefs.get(bar).getString(ACCOUNT,null);
+        String[] args=null;
+        if(account!=null) {
+            // Never fall back to another account if the selected one disappears.
+            filter+=" AND "+Calendars.ACCOUNT_TYPE+"=? AND "+Calendars.ACCOUNT_NAME+"=?";
+            args=new String[]{GOOGLE,account};
+        }
         String[] fields = {Instances.BEGIN,Instances.END,Instances.ALL_DAY,Instances.TITLE,Instances.ACCESS_LEVEL};
-        try (Cursor c = bar.getContentResolver().query(uri.build(),fields,filter,null,
+        try (Cursor c = bar.getContentResolver().query(uri.build(),fields,filter,args,
                 Instances.BEGIN+" ASC, "+Instances.END+" ASC",request)) {
             if (c == null) return null;
             while (!data.full() && c.moveToNext()) {
@@ -258,7 +297,7 @@ final class PaperAgenda {
     private void apply(CancellationSignal request, Agenda data) {
         if (pending!=request || panel==null) return;
         pending=null;
-        if (!enabled() || bar.getSystemService(android.app.KeyguardManager.class).isKeyguardLocked()) {
+        if (!calendarAllowed() || bar.getSystemService(android.app.KeyguardManager.class).isKeyguardLocked()) {
             hide(); return;
         }
         calendar.removeAllViews();

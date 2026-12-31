@@ -30,7 +30,10 @@ public final class PaperGridTest {
             List.of("Kindle","Play Books","Libby","Kobo","Feedly","Wikipedia","Clock"));
         assert tiles.subList(14,21).stream().map(PaperLayout.Tile::name).toList().equals(
             List.of("Mail","Zotero","NotebookLM","Play Store","Chrome","Files","Drive"));
-        assert tiles.get(14).pkg().equals("eu.faircode.email");
+        assert tiles.get(14).pkg().equals("com.viwoods.email");
+        assert PaperLayout.savedTile("Mail","eu.faircode.email","")==PaperLayout.MAIL;
+        assert PaperLayout.savedTile("Mail","eu.faircode.email","explicit").pkg().equals("eu.faircode.email");
+        assert PaperLayout.savedTile("Other","custom.app","").pkg().equals("custom.app");
         assert tiles.get(18).pkg().equals("com.android.chrome");
         assert tiles.get(19).pkg().equals("com.google.android.apps.nbu.files");
         assert PaperLayout.swipeUp(0,-42);
