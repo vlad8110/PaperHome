@@ -1,0 +1,5 @@
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accessibilityFeedbackType="feedbackGeneric" android:description="@string/description"
+    android:accessibilityFlags="flagReportViewIds"
+    android:packageNames="com.android.settings"
+    android:canRetrieveWindowContent="true"/>

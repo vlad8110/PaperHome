@@ -1,0 +1,28 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="dev.vlad.paperhome" android:versionCode="21" android:versionName="1.11">
+    <uses-sdk android:minSdkVersion="36" android:targetSdkVersion="36"/>
+    <uses-permission android:name="android.permission.READ_CALENDAR"/>
+    <queries>
+        <package android:name="dev.vlad.obsidianicons"/>
+        <intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent>
+        <package android:name="com.google.android.apps.tasks"/>
+        <package android:name="com.android.settings"/>
+    </queries>
+    <application android:label="Paper Home" android:icon="@drawable/ink_paper" android:allowBackup="false"
+        android:hardwareAccelerated="false" android:theme="@style/Paper">
+        <activity android:name=".HomeActivity" android:exported="true" android:launchMode="singleTask"
+            android:stateNotNeeded="true" android:excludeFromRecents="true" android:taskAffinity=""
+            android:windowSoftInputMode="adjustNothing">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.HOME"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+            </intent-filter>
+        </activity>
+        <service android:name=".Gestures" android:label="Paper gestures" android:exported="true"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter><action android:name="android.accessibilityservice.AccessibilityService"/></intent-filter>
+            <meta-data android:name="android.accessibilityservice" android:resource="@xml/gestures"/>
+        </service>
+    </application>
+</manifest>

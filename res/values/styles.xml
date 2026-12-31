@@ -1,0 +1,10 @@
+<resources>
+ <style name="Paper" parent="android:style/Theme.Material.Light.NoActionBar">
+    <item name="android:windowShowWallpaper">true</item>
+    <item name="android:windowBackground">@android:color/transparent</item>
+    <item name="android:windowNoTitle">true</item>
+    <item name="android:windowDisablePreview">true</item>
+    <item name="android:colorAccent">#000000</item>
+ </style>
+ <string name="description">Bottom edge Home and Android Recents, left edge Back. Reads Android Settings only when you request Wireless debugging.</string>
+</resources>
