@@ -2,6 +2,10 @@
 
 A native Home activity for the Viwoods AiPaper Pro on Android 16. The system wallpaper shows through the transparent window. A minute tick, battery changes and calendar updates drive the header and agenda while visible. The standard Google Tasks List widget handles its own actions and scrolling. No task or calendar contents are saved by the launcher.
 
+<p align="center">
+  <a href="docs/home-screen.png"><img src="docs/home-screen.png" width="540" alt="Paper Home on the AiPaper Pro with the clock, Quiet Circuit wallpaper, Upcoming and Tasks panels, and app grid"></a>
+</p>
+
 The 7 × 3 grid uses 50 dp Ink circles on 96 dp rows. The bottom right magnifier searches installed apps. The three-dot menu offers icon styles, widget setup, Wireless debugging, gesture service settings and default Home selection.
 
 ## Date, time and battery
